@@ -2,7 +2,7 @@
 
 [learn.grok.com](https://learn.grok.com)（Grok University，SpaceXSI）2026 年 12 月开站，22 项内容：AI Fluency、Grok Bot、Grok Build 三大类，含 eLearning 课程、文章与 Webinar。
 
-这个仓库把其中匿名可达的 **18 项内容（6 门课 68 节 + 4 篇文章 + 8 场 Webinar 讲义）逐节学完**，把每节课的干货蒸馏成 **5 个可直接照做的 Agent Skill**（`SKILL.md`）。每个 skill 末尾附逐课覆盖清单，标注每节课的落点，可核查、无遗漏。
+这个仓库把 **22 项内容全部逐节学完**（6 门课、4 篇文章、12 场 Webinar 讲义，含注册墙后的 4 场；4 门课的 Quiz 均已通过），把每节课的干货蒸馏成 **5 个可直接照做的 Agent Skill**（`SKILL.md`）。每个 skill 末尾附逐课覆盖清单，标注每节课的落点，可核查、无遗漏。
 
 ## 这些 Skill 是什么
 
@@ -43,7 +43,7 @@
 
 ## 来源与说明
 
-- 内容蒸馏自 learn.grok.com 公开课程（2026-12-12 学完匿名可达部分；4 场 Webinar 与全部 Quiz 在注册墙后，未包含）。
+- 内容蒸馏自 learn.grok.com 课程（2026-12-12 全部 22 项学完，含注册后补学的 4 场 Webinar；Quiz 4 门均 10/10 通过）。
 - 本仓库是学习转化成果，非官方出品，与 SpaceXSI / xAI 无隶属关系；课程版权归原站。
 - 行文为中文，英文术语保留原文。
 
