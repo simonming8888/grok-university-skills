@@ -7,6 +7,7 @@
 - 从零搭建营销 Bot 团队，需要规划 launch 拆解、连接 marketing stack 或基于现成 template 扩编专才时。
 - 执行单次营销 campaign：做竞品 positioning gap 调研、把 Doc comments 整理为 revised brief、搭建 landing page 与 paused ad shell，或基于 readout 数据做 `scale / iterate / kill` 决策时。
 - 规模化同时推进多个 campaign，需要引入 PM bot 做两层协调、对 ops queue 进行自动分诊（triage），或落地方案中花钱/发布/发送的硬性护栏（guardrails）时。
+- 做从潜客到客户通话的岗位分工：隔夜的账户调研和外联草稿、通话结束前的 recap 幻灯片、通话中基于代码或文档的技术问答。
 
 **When not to use：**
 - 尚未建立 Chief of Staff（Main Bot）、未将产品/受众/launch 日期/预算上限/approval rules 写入 memory 时：不要直接从专才 Bot 或生产广告/文案开工。
@@ -68,6 +69,30 @@
 ### 2.3 Template 定制与渐进扩容
 - **不从零写 prompt**：优先使用现成 template 起步，只定制关键业务变量：**品牌语气、目标受众、产品信息、审批规则**。
 - **单步试跑固化**：**一次只加 1 个 template**，先用真实小任务试跑验收，确认稳定后固化为团队标准，再添加下一个。
+
+### 2.4 GTM 岗位卡片（prospecting → 客户通话）
+
+来源：`grok-bot-for-gtm-from-prospecting-to-customer-calls`（2026-12-12）。这三张卡是第 2.1 节的岗位实例。外发和写入 CRM 只走第 4.2 节。一个 bot 只记自己岗位的偏好、幻灯片不要换 bot 做，见 `agent-team-orchestration` 1.1，这里不重复。
+
+```markdown
+- Job Name: 账户调研与外联草稿
+- Owner: prospecting bot
+- Input: 目标账户、intent 数据、已连接的销售工具
+- Output & Done Criteria: 隔夜交出账户研究、intent 和可审阅的消息草稿。钩子必须来自已经读过或看过的材料（讲义里的纠正：只丢播客链接不够，要看完再找个人化钩子，而不是一篇旧文）
+- Dependencies: 没有上游 campaign brief 也可以做。发出与写入 CRM 见第 4.2 节
+
+- Job Name: 发现通话的 recap 幻灯片
+- Owner: slides bot
+- Input: discovery notes
+- Output & Done Criteria: 通话结束前交出一页 recap
+- Dependencies: 当次通话纪要
+
+- Job Name: 通话中的技术问答
+- Owner: engineer bot
+- Input: 自有 codebase 或 docs 的只读权限
+- Output & Done Criteria: 快到可以在通话当场回答，并且答案能指回代码或文档里的位置
+- Dependencies: 代码或文档可读
+```
 
 ---
 
@@ -138,6 +163,7 @@
 - [ ] **定位与 Brief 就绪**：已完成含 2–3 个竞品的 `claim × competitor` 对比表并经人拍板 positioning gap；brief 修订附完整 `change log`，冲突已由人裁决。
 - [ ] **搭建与护栏就绪**：landing page 单一 CTA 与证据区对齐定位；ad shell 处于 `paused` 默认状态；已设总+单次预算双限额；审批包内含最终版实物+受众+预算。
 - [ ] **运行与复盘闭环**：`proactive check-in`、ops triage 规则与固定节奏 `readout` 正常运转；指标口径已事先定义；每次执行后均回报实际花费并完成决策留痕。
+- [ ] **GTM 岗位**：账户调研草稿、recap 幻灯片、通话中技术问答已按「2.4」分给不同 bot；外联草稿和 CRM 写入仍停在「4.2」的审批上。
 
 ---
 
@@ -178,3 +204,8 @@
 - 第 13 课 **Triage your ops queue** → 见「4.1 Ops Queue 自动分诊（Triage）」
 - 第 14 课 **Guard spend, publishing, and sends** → 见「4.2 Spend / Publishing / Sends 硬性 Guardrails」
 - 第 15 课 **Try it: hand off 1 real campaign** → 见「1.2」「3.4」「5. 上线与 Campaign 运行检查清单」
+
+### 注册后补学（2026-12-12）
+
+- `grok-bot-for-gtm-from-prospecting-to-customer-calls` 的三张岗位卡 → 「2.4」。同场的 routine 频率、并行、teach a skill、缺权限、岗位记忆 → `agent-team-orchestration`。批准前不把外联发出、不把 Salesforce 的 next steps 直接推上去，已由「4.2」覆盖（审批包要有最终实物，禁止只看摘要），未再写一条。
+- `grok-bot-for-customer-support`、`grok-bot-for-enterprise-teams`、`grok-build-for-admins` 不进本文件。客服回复、admin 控制面、共用 VM 分别在另外两份 skill。
