@@ -4,7 +4,7 @@
 
 ## When to use
 
-当团队要把任务交给 cloud agents 或团队 bot、设计自动化、选择模型、配置规则与工具，或在金融和教育场景评估 AI 部署时使用。
+当团队要把任务交给 cloud agents 或团队 bot、设计自动化、选择模型、配置规则与工具，或在金融和教育场景评估 AI 部署时使用。也用于核对企业 admin 的权限冲突规则和变体级成本，以及客服回复能不能直接发给客户、知识库谁有权写。
 
 When not to use：不用于绕过组织审批或敏感数据边界；不把未经验证的探索流程直接设为高量自动化；不把自动化当成无需人工问责的决策替代品。
 
@@ -13,6 +13,8 @@ When not to use：不用于绕过组织审批或敏感数据边界；不把未�
 Planning locally, build in cloud：先在本地讨论和规划，把长时间 build 交给 cloud agent。适合上云的任务应 straightforward、non-ambiguous、verifiable，例如依赖升级、补测试、语言迁移、bug triage、docs、PR review。
 
 并行工作时，每个 agent 使用独立 VM 和 fresh checkout；即使改同一文件也可并行，重叠结果交给 merge queue。合并前验证实际使用改动的过程：让 agent 录制 video 并附 PR，用 skill 强制执行，不依赖模型自觉。配置 per-PR reviewer 与定时 vulnerability scanner。
+
+上面的独立 VM 只约束写代码的 cloud agent。同一用户名下的 Grok Bot 共用一台 VM，桌面、文件和登录态怎么共用见 `agent-team-orchestration` 5.1。来源：`grok-bot-for-enterprise-teams`（2026-12-12）。
 
 ## 规则：按 crawl-walk-run 晋级自动化
 
@@ -25,6 +27,14 @@ Planning locally, build in cloud：先在本地讨论和规划，把长时间 bu
 5. **Tools**：MCP 与内置工具。
 
 按风险逐步放权：先只 comment findings；取得信任后再 open fix PRs；最后才 chain 多步骤自动化。每个 task 使用一个 conversation：长对话更贵且效果变差；也不要为了省钱把一个任务拆得过碎。
+
+对客户通道用另一套晋级，不要从第一天就直接回复。来源：`grok-bot-for-customer-support`（2026-12-12）。
+
+1. 读工单，归纳根因，不回复客户。
+2. 草稿写成工单上的内部 note，给人审。
+3. 人确认这条 workflow 有把握之后，才让它直接回复客户。讲义原话是 once you're confident；evals 和 traces 在发布前展示它的思考和计划动作。讲义没写这一步是不是每一张工单都要人点头。Bot 自己标了低置信，就必须 hand off，不能靠自评发出。金融服务一节仍要求客户沟通保留人工批准；那条没改之前，第 3 步不能读成无人值守回复。
+
+知识库里的书面流程约束每一次运行。讲义演示的顺序是：read → look up knowledge → reply or hand off → act → leave a note。其中 act 若是退款或改订阅，不在这一步自动执行，见「客户沟通与知识库」。没有匹配文档、且指令是「只有有信心才回复」时，标低置信并 hand off，不要编造回复。知识库谁有权写、客户可见文本能不能写出内部政策，也见那一节。
 
 ## 规则：选模型并控制 token
 
@@ -55,6 +65,17 @@ Rules 与 skills 像 code 一样 version control 并 review。定期 prune、去
 
 Rollout 前配置 SSO、roles/groups、model access、spend limits、privacy/retention、audit logs。通过 plugins/MCP allowlist 限定工具面；action settings 决定哪些动作需批准，由 admin 定默认值与上限。推广采用 pilot → champions → 按 group 分批；用 usage analytics 观察 adoption 与成本。
 
+以下控制面来自 `grok-build-for-admins`（2026-12-12）。讲义没写的默认值和百分比，不要补。
+
+- **企业基线**：讲义称企业版 privacy mode（zero data retention）默认开启。接入 SSO，并考虑强制 SSO。打开 SCIM。用 MDM 写入允许的 team ID，避免公司设备登录个人账号。
+- **冲突时取最松**：team 默认值是地板，group 只做加法。同一人的 team 与 group 不一致时，取更高的 spend limit、模型的并集、更松的那档设置。team 默认要严，再用 group 给特定人群加权限。SCIM 同步的 group 也可以决定 team 成员身份。不要用 group 把权限收紧，收不紧。
+- **变体级成本**：除了开关厂商和模型，admin 可以单独关掉 thinking、fast、expanded-context、high-effort。讲义称同一模型不同 effort 的成本大约差 3 倍。Soft/hard limit 见上文；补充的是按花费占比提前告警，讲义没给百分比。可以把 router 设为新 agent 的默认，把人推向更便宜的选择。
+- **护栏分层，后一层不替代前一层**：1) run mode 决定哪些动作要批准，讲义推荐 Auto-review，没说它是出厂默认。2) sandbox 决定什么真的能跑，讲义称默认阻断网络。3) MCP 限制外部工具。4) hook 是确定性的最后一层，可以配成 fail closed（失败即拒绝）；讲义没说默认就是 fail closed。
+- **Cloud agent 单独的旋钮**：仓库访问、对话保留、network egress、private networking。可以自托管；讲义只说会增加开销，没说开销是什么。
+- **Grok Bot 走同一套治理**：共享的 plugin 与 MCP 策略、network egress、成员不能关掉的 team rules、强制 auto-review。`agent-team-orchestration` 5.2 只写了 Team Managed 优先于个人规则，没写「成员不能关」。
+- **观测不是一份日志**：audit log 记 admin 与安全事件；hook 做 prompt 级记录；OpenTelemetry、admin API、analytics 看用量。
+- **团队级 automation 用 service account**：避免记到某一个人的预算上。
+
 ## 规则：按行业和受众设合规边界
 
 ### 金融服务
@@ -64,6 +85,15 @@ Rollout 前配置 SSO、roles/groups、model access、spend limits、privacy/ret
 ### 高等教育
 
 按 faculty、students、staff 建 personas 与权限。学生数据隐私、academic integrity、accessibility 是启用前置条件。先写清不可用边界，再讨论效率。推广采用 pilot → champions → 分批，根据 usage 与成效决定是否扩围。
+
+### 客户沟通与知识库
+
+来源：`grok-bot-for-customer-support`（2026-12-12）。回复分三步走，见上面的 crawl-walk-run。
+
+- 知识库条目由人最终决定写不写。Bot 可以建议补一条，不能自己发布。讲义的理由：写错一条会打到很多客户。
+- 客户可见文本不暴露内部流程。窗口外用模糊说法拒绝，并给出政策允许的替代（演示里是到期再取消），不把内部条款写进回复。窗口内该不该退、该不该取消，仍走金融服务的人工批准，不因为「在窗口内」就自动执行。同一知识库可以回答内部同事（演示是 Slack 里的账单问题），内部答案可以包含不公开的流程。两个受众分开授权。
+- 简单、重复的工单用脚本批处理；中高复杂才走完整 agent loop。讲者所述演示成本：中高复杂约 $1–$2/张，脚本批处理简单工单约 $0.20/张；按解决量计费的坐席至少 $1。这是该场演示数字，不是价目表。
+- 演示里 bot 在退款窗口内直接退款，并在 Stripe 取消订阅。这不取消上面金融服务的人工批准：该场没有说可以跳过审批。退款和改订阅仍按金融服务规则，以及团队的 Always Ask 处理。
 
 ## 规则：用 personas 与 lead 组织多 agent 团队
 
@@ -76,6 +106,8 @@ Think in personas, not tasks：为 bot 定义角色，让角色互相 delegate�
 ## 规则：沿 trust curve 扩展并用 eval 把关
 
 先在 personal bot 沙盒 explore；验证后 share 为 Team Bot；只有高量、确定性强的流程才 codify 为 BDK 代码。用 plain-English skill 把已经确认的教训写下来，例如“always build locally”。开放探索使用灵活 VM；高量确定性流程使用 BDK、confidence scores 和 eval 验证。设置上线门槛，例如 routing accuracy 达到 48/50 才上线。把狭窄专长的 agents 串联（chain narrow specialists），不要做单体 monolith。
+
+已经跑通的跨产品链是这条串联的一个实例。来源：`grok-bot-for-enterprise-teams`（2026-12-12）：客户语音进线填写工单表单，webhook 到 support bot，再启动 cloud agent 复现失败、补测试、开带截图的 PR。PR 仍由人合并。
 
 ## 规则：建立验证闭环
 
@@ -107,3 +139,10 @@ Think in personas, not tasks：为 bot 定义角色，让角色互相 delegate�
 - [x] Webinar 6 — Meet Grok Bot: Your Team of AI Agents — 「规则：用 personas 与 lead 组织多 agent 团队」。
 - [x] Webinar 7 — Ship Code at Scale with Grok Bot and Cursor — 「规则：沿 trust curve 扩展并用 eval 把关」「验证闭环」。
 - [x] Webinar 8 — SpaceXSI for Higher Education — 「规则：按行业和受众设合规边界｜高等教育」。
+
+### 注册后补学（2026-12-12）
+
+- [x] `grok-bot-for-customer-support` — 客户通道三步晋级、无文档则 hand off、知识库由人写、内外受众分开、政策不外泄、脚本批处理对比完整 loop 的演示成本、演示中的 Stripe 退款不取消人工批准 → 「规则：按 crawl-walk-run 晋级自动化」「客户沟通与知识库」。第一天一个 bot、自建 connector → `agent-team-orchestration`，不在本文件重复。
+- [x] `grok-bot-for-enterprise-teams` — cloud agent 的独立 VM 不适用于同一用户的 Grok Bot → 「规则：选择适合 cloud agent 的工作」。语音工单 → webhook → cloud agent 开带截图的 PR → 「规则：沿 trust curve 扩展并用 eval 把关」。雇人问题、草稿、录屏、director digest、共用 VM 的细节 → `agent-team-orchestration`。
+- [x] `grok-build-for-admins` — ZDR 默认、SSO/SCIM/MDM、冲突取最松、变体级成本、护栏四层、cloud agent 旋钮、Bot 共用治理、三处观测、service account → 「规则：先建立 admin 治理底座」。
+- `grok-bot-for-gtm-from-prospecting-to-customer-calls` 不进本文件。岗位与频率在另外两份 skill。批准前不外发已有，未再写。
